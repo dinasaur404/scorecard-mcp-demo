@@ -7,13 +7,17 @@ export class CI extends WorkflowEntrypoint {
 		const { checkout } = event.payload;
 
 		const installStart = Date.now();
-		const install = await step.runner("install", {
-			command: "cd repo && npm ci --no-audit --no-fund",
-			inputs: [checkout],
-			outputs: { modules: "repo/node_modules" },
-			instanceSize: "standard-2",
-			cache: "auto",
-		});
+		const install = await step.runner(
+			"install",
+			{ retries: { limit: 0, delay: "1 second" } },
+			{
+				command: "cd repo && npm ci --no-audit --no-fund",
+				inputs: [checkout],
+				outputs: { modules: "repo/node_modules" },
+				instanceSize: "standard-2",
+				cache: "auto",
+			},
+		);
 		const installMs = Date.now() - installStart;
 
 		const runStep = async (name: string, command: string) => {
@@ -35,7 +39,7 @@ export class CI extends WorkflowEntrypoint {
 		};
 
 		const checks = await Promise.all([
-			runStep("typecheck", "cd repo && npx --no-install tsc --noEmit"),
+			runStep("typecheck", "cd repo && npm run cf-typegen && npx --no-install tsc --noEmit"),
 			runStep("bundle-check", "cd repo && npx --no-install wrangler deploy --dry-run --outdir=.wrangler-dry-run"),
 		]);
 
